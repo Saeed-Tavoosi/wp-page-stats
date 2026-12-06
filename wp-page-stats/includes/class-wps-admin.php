@@ -212,7 +212,7 @@ class WPS_Admin {
         }
         $count = $this->counts[$id][$column === 'wps_views' ? 'views' : 'visitors'] ?? 0;
         $s = wps_settings();
-        $url = $this->report_url(array('post_id' => $id, 'from' => wp_date('Y-m-d', time() - (int) $s['retention'] * DAY_IN_SECONDS), 'to' => wp_date('Y-m-d')));
+        $url = $this->report_url(array_merge(array('post_id' => $id), WPS_Store::recent_range((int) $s['retention'] + 1)));
         echo '<a href="' . esc_url($url) . '" title="' . esc_attr('آمار موجود در دورهٔ نگهداری؛ کلیک برای جزئیات') . '">' . esc_html(number_format_i18n($count)) . '</a>';
     }
     public function meta_boxes() {
@@ -311,9 +311,7 @@ class WPS_Admin {
     }
     public function widget() {
         $period = (int) get_user_option('wps_widget_period') === 30 ? 30 : 7;
-        $today = new DateTimeImmutable('today', wp_timezone());
-        $from = $today->modify('-' . ($period - 1) . ' days');
-        $range = array('from' => $from->format('Y-m-d'), 'to' => $today->format('Y-m-d'));
+        $range = WPS_Store::recent_range($period);
         $filters = WPS_Store::filters($range);
         $summary = WPS_Store::summary($filters);
         echo '<div class="wps-widget" dir="rtl"><form class="wps-widget-period" aria-label="بازهٔ آمار صفحات" method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
@@ -390,7 +388,7 @@ class WPS_Admin {
         echo '</div></details><div class="wps-filter-actions"><button class="button button-primary">اعمال فیلتر</button><a class="button" href="' . esc_url($this->report_url() . '#wps-report-filters') . '">پاک کردن</a></div></form>';
         echo '<div class="wps-quick">بازهٔ سریع: ';
         foreach (array(1 => 'امروز', 7 => '۷ روز', 30 => '۳۰ روز', 90 => '۹۰ روز') as $days => $label) {
-            echo '<a href="' . esc_url($this->report_url(array_merge($f, array('from' => wp_date('Y-m-d', time() - ($days - 1) * DAY_IN_SECONDS), 'to' => wp_date('Y-m-d')))) . '#wps-report-filters') . '">' . esc_html($label) . '</a>';
+            echo '<a href="' . esc_url($this->report_url(array_merge($f, WPS_Store::recent_range($days))) . '#wps-report-filters') . '">' . esc_html($label) . '</a>';
         }
         echo '</div>';
         $active = array(
@@ -531,7 +529,7 @@ class WPS_Admin {
         if ($selection !== '') {
             echo '<p><a href="' . esc_url($this->report_url($filters) . '#wps-google-acquisition') . '">برداشتن فیلتر نوع ورودی گوگل</a></p>';
         }
-        echo '<p class="wps-muted">هر کارت گزارش را فیلتر می‌کند. اگر تنها نشانه، دامنهٔ گوگل باشد، بازدید در «نوع نامشخص» می‌آید.</p></section>';
+        echo '<p class="wps-muted">هر کارت گزارش را فیلتر می‌کند. اگر مرورگر فقط دامنهٔ گوگل را بفرستد، بازدید در «نوع نامشخص» می‌آید. عدد ارگانیک فقط بازدیدهایی را نشان می‌دهد که نشانهٔ جست‌وجو داشته‌اند.</p></section>';
     }
     private function export_link($f, $dimension) {
         $url = add_query_arg(array_merge($f, array('action' => 'wps_export', 'dimension' => $dimension)), admin_url('admin-post.php'));
@@ -579,7 +577,7 @@ class WPS_Admin {
         }
         echo '</div><div class="wps-chart-labels"><span data-wps-date="' . esc_attr($f['from']) . '">' . esc_html($f['from']) . '</span><span class="wps-legend"><span><i class="wps-dot"></i>کل</span><span><i class="wps-dot secondary"></i>یونیک</span></span><span data-wps-date="' . esc_attr($f['to']) . '">' . esc_html($f['to']) . '</span></div><details class="wps-daily"><summary>مشاهدهٔ جدول روزانه و مقادیر دقیق</summary><div class="wps-daily-scroll"><table class="wps-table"><thead><tr><th>تاریخ (تقویم انتخابی)</th><th>کل</th><th>یونیک</th></tr></thead><tbody>';
         foreach ($days as $day => $r) { echo '<tr><td data-wps-date="' . esc_attr($day) . '">' . esc_html($day) . '</td><td>' . esc_html(number_format_i18n($r['views'])) . '</td><td>' . esc_html(number_format_i18n($r['visitors'])) . '</td></tr>'; }
-        echo '</tbody></table></div></details><p class="wps-muted">روزهای بدون بازدید با صفر نمایش داده می‌شوند. نمودار بر اساس منطقهٔ زمانی سایت هنگام ثبت بازدید است.</p></section>';
+        echo '</tbody></table></div></details><p class="wps-muted">' . ($rows ? 'روزهای بدون بازدید با صفر نمایش داده می‌شوند. نمودار بر اساس منطقهٔ زمانی وردپرس است.' : 'در این بازه با فیلترهای فعلی بازدیدی برای نمودار ثبت نشده است.') . '</p></section>';
     }
     private function settings_page() {
         $s = wps_settings();

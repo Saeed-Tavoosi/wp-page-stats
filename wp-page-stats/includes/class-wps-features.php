@@ -31,7 +31,7 @@ class WPS_Features {
         return rtrim(rawurldecode($goal['path']),'/')===rtrim(rawurldecode($path),'/');
     }
     public static function date_fields($f) {
-        echo '<label>تقویم<select id="wps-calendar" data-today="'.esc_attr(wp_date('Y-m-d')).'"><option value="gregorian">میلادی</option><option value="persian">شمسی</option></select></label>';
+        echo '<label>تقویم<select id="wps-calendar" data-today="'.esc_attr(WPS_Store::recent_range(1)['to']).'"><option value="gregorian">میلادی</option><option value="persian">شمسی</option></select></label>';
         foreach (array('from'=>'از تاریخ','to'=>'تا تاریخ') as $key=>$label) {
             echo '<div class="wps-date-field"><label for="wps-date-'.esc_attr($key).'">'.esc_html($label).'</label>';
             echo '<input type="hidden" name="'.esc_attr($key).'" value="'.esc_attr($f[$key]).'">';

@@ -118,14 +118,22 @@ class WPS_Store {
         return $requested >= $start;
     }
 
+    public static function recent_range($days) {
+        $today = new DateTimeImmutable('today', wp_timezone());
+        return array(
+            'from' => $today->modify('-' . (max(1, (int) $days) - 1) . ' days')->format('Y-m-d'),
+            'to' => $today->format('Y-m-d'),
+        );
+    }
+
     public static function filters($input) {
         foreach ($input as $key => $value) { if (!is_scalar($value)) { $input[$key] = ''; } }
-        $today = new DateTimeImmutable('today', wp_timezone());
-        $from = isset($input['from']) ? sanitize_text_field($input['from']) : $today->modify('-29 days')->format('Y-m-d');
-        $to = isset($input['to']) ? sanitize_text_field($input['to']) : $today->format('Y-m-d');
+        $range = self::recent_range(30);
+        $from = isset($input['from']) ? sanitize_text_field($input['from']) : $range['from'];
+        $to = isset($input['to']) ? sanitize_text_field($input['to']) : $range['to'];
         foreach (array('from' => $from, 'to' => $to) as $key => $value) {
             $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, wp_timezone());
-            if (!$date || $date->format('Y-m-d') !== $value) { ${$key} = $today->format('Y-m-d'); }
+            if (!$date || $date->format('Y-m-d') !== $value) { ${$key} = $range['to']; }
         }
         if ($from > $to) { $swap = $from; $from = $to; $to = $swap; }
         $earliest = (new DateTimeImmutable($to, wp_timezone()))->modify('-365 days')->format('Y-m-d');
@@ -169,6 +177,24 @@ class WPS_Store {
             FROM ' . self::table() . " WHERE event_type = 'pageview' AND " . self::where($f), ARRAY_A);
     }
 
+    private static function report_day_sql($filters) {
+        $timezone = wp_timezone();
+        $from = new DateTimeImmutable($filters['from'], $timezone);
+        $until = (new DateTimeImmutable($filters['to'], $timezone))->modify('+1 day');
+        $offset = $from->getOffset();
+        $transitions = $timezone->getTransitions($from->getTimestamp(), $until->getTimestamp());
+        if ($transitions && count($transitions) > 1) {
+            $conditions = array();
+            foreach (array_reverse(array_slice($transitions, 1)) as $transition) {
+                $utc = gmdate('Y-m-d H:i:s', $transition['ts']);
+                $conditions[] = "WHEN occurred_at >= '$utc' THEN " . (int) $transition['offset'];
+            }
+            $offset = '(CASE ' . implode(' ', $conditions) . ' ELSE ' . $offset . ' END)';
+        }
+        // Use the canonical UTC timestamp even for records written with a localized calendar date.
+        return "DATE(DATE_ADD(occurred_at, INTERVAL $offset SECOND))";
+    }
+
     public static function groups($f, $dimension, $limit = 25, $offset = 0) {
         global $wpdb;
         if (!in_array($dimension, array('page_key','country','browser','device','member','referrer','local_day','utm_source','utm_medium','utm_campaign','goal','google_channel'), true)) { return array(); }
@@ -177,6 +203,7 @@ class WPS_Store {
         $type = $dimension === 'goal' ? 'conversion' : 'pageview';
         $where = self::where($f);
         $group = $dimension === 'google_channel' ? WPS_Acquisition::report_channel_sql() : $dimension;
+        if ($dimension === 'local_day') { $group = self::report_day_sql($f); }
         $having = $dimension === 'google_channel' ? " HAVING label <> ''" : '';
         return $wpdb->get_results($wpdb->prepare("SELECT $group AS label, COUNT(*) AS views, COUNT(DISTINCT visitor) AS visitors $extra FROM " . self::table() . " WHERE event_type = %s AND " . $where . " GROUP BY label$having ORDER BY $order LIMIT %d OFFSET %d", $type, $limit, $offset), ARRAY_A);
     }

@@ -1,7 +1,7 @@
 === WP Page Stats | آمار صفحات ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.3.6
+Stable tag: 1.3.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -87,6 +87,11 @@ Consent-required defaults off; configure this and your privacy policy before use
 * Fresh installs default to 30-day retention; version-1 settings remain unchanged.
 
 == Changelog ==
+= 1.3.7 =
+بازه‌های سریع و انتخابگر تاریخ حتی با فعال بودن شمسی‌ساز از تاریخ میلادی برای فیلتر استفاده می‌کنند.
+نمودار، جدول روزانه و خروجی CSV روز بازدید را از زمان ثبت آن محاسبه می‌کنند تا بازدیدهای قبلی در روز درست نمایش داده شوند.
+توضیح ورودی گوگل با نوع نامشخص در گزارش روشن‌تر شد.
+
 = 1.3.6 =
 ردیف‌های گزارش صفحه‌ها لینک باز کردن صفحه در تب جدید دارند. صفحه‌بندی شماره‌دار فهرست را بدون بارگذاری دوبارهٔ گزارش عوض می‌کند.
 لینک‌های فیلتر در گزارش نتیجه را در همان بخش باز می‌کنند.

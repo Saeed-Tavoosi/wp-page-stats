@@ -118,9 +118,10 @@ class WPS_Tracker {
             ($_POST['google_click_tag'] ?? '') === '1'
         );
         $country = WPS_Geo::lookup($ip);
+        $now = new DateTimeImmutable('now', wp_timezone());
         $data = array(
-            'event_key' => hash('sha256', $hash . '|' . $event . ($type === 'conversion' ? '|conversion|' . $goal_id : '')), 'occurred_at' => gmdate('Y-m-d H:i:s'),
-            'local_day' => wp_date('Y-m-d'), 'visitor' => $hash,
+            'event_key' => hash('sha256', $hash . '|' . $event . ($type === 'conversion' ? '|conversion|' . $goal_id : '')), 'occurred_at' => gmdate('Y-m-d H:i:s', $now->getTimestamp()),
+            'local_day' => $now->format('Y-m-d'), 'visitor' => $hash,
             'page_key' => hash('sha256', $post_id ? 'post:' . $post_id : 'path:' . $path),
             'post_id' => $post_id, 'path' => wps_cut($path, 512), 'title' => wps_cut($title, 255),
             'country' => $country, 'browser' => self::browser($ua), 'device' => self::device($ua),
