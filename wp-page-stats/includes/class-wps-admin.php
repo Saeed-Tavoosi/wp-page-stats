@@ -186,7 +186,7 @@ class WPS_Admin {
         wp_enqueue_script('wps-controls',plugins_url('assets/controls.js',WPS_FILE),array('wps-admin'),WPS_VERSION,true);
         wp_enqueue_style('wps-admin', plugins_url('assets/admin.css', WPS_FILE), array(), WPS_VERSION . '.' . filemtime(WPS_DIR . 'assets/admin.css'));
         wp_enqueue_script('wps-calendar', plugins_url('assets/calendar.js', WPS_FILE), array(), WPS_VERSION, true);
-        wp_enqueue_script('wps-admin', plugins_url('assets/admin.js', WPS_FILE), array('wps-calendar'), WPS_VERSION, true);
+        wp_enqueue_script('wps-admin', plugins_url('assets/admin.js', WPS_FILE), array('wps-calendar'), WPS_VERSION . '.' . filemtime(WPS_DIR . 'assets/admin.js'), true);
         wp_add_inline_script('wps-admin', 'window.WPSAdmin=' . wp_json_encode(array('ajax' => admin_url('admin-ajax.php'), 'nonce' => wp_create_nonce('wps_find_page'), 'pagesNonce' => wp_create_nonce('wps_report_pages'))) . ';', 'before');
     }
     public function register_columns() {
@@ -242,8 +242,8 @@ class WPS_Admin {
     public function save_settings() {
         $this->guard('wps_settings');
         $old = wps_settings(); $s = array();
-        foreach (array('enabled','exclude_admin','respect_dnt','consent','delete_data','keep_forever') as $key) { $s[$key] = empty($_POST[$key]) ? 0 : 1; }
-        $s['retention'] = min(365, max(7, absint($_POST['retention'] ?? 30)));
+        foreach (array('enabled','exclude_admin','respect_dnt','consent','delete_data','keep_forever','estimate_google_organic') as $key) { $s[$key] = empty($_POST[$key]) ? 0 : 1; }
+        $s['retention'] = min(365, max(7, absint($_POST['retention'] ?? $s['retention'])));
         $position = $_POST['menu_position'] ?? '';
         $s['menu_position'] = is_string($position) && isset(self::menu_positions()[$position]) ? $position : 'pages';
         $s['goals'] = WPS_Features::save_goals(wp_unslash($_POST['goals'] ?? array()));
@@ -326,6 +326,8 @@ class WPS_Admin {
         }
         echo '</dl>';
         if (!empty($summary['views'])) {
+            $from = new DateTimeImmutable($filters['from'], wp_timezone());
+            $today = new DateTimeImmutable($filters['to'], wp_timezone());
             $daily = array_column(WPS_Store::groups($filters, 'local_day', $period), 'views', 'label');
             $maximum = max(array_merge(array(1), array_map('intval', $daily)));
             echo '<div class="wps-widget-trend"><strong>روند بازدید روزانه</strong><div class="wps-widget-bars" role="img" aria-label="نمودار بازدید روزانه. مقادیر دقیق در گزارش کامل موجود است.">';
@@ -516,10 +518,11 @@ class WPS_Admin {
     private function google_channels($filters) {
         $selection = $filters['google_channel'];
         $filters['google_channel'] = '';
-        $rows = array_column(WPS_Store::groups($filters, 'google_channel', 3), null, 'label');
+        $labels = WPS_Acquisition::labels();
+        $rows = array_column(WPS_Store::groups($filters, 'google_channel', count($labels)), null, 'label');
         echo '<section id="wps-google-acquisition" class="wps-panel"><div class="wps-section-title"><h3>بازدید صفحات به تفکیک منبع گوگل</h3>' . $this->export_link($filters, 'google_channel') . '</div>';
         echo '<div class="wps-google-channels">';
-        foreach (WPS_Acquisition::labels() as $channel => $label) {
+        foreach ($labels as $channel => $label) {
             $row = $rows[$channel] ?? array('views' => 0, 'visitors' => 0);
             $url = $this->report_url(array_merge($filters, array('google_channel' => $channel))) . '#wps-google-acquisition';
             echo '<a class="wps-google-channel" href="' . esc_url($url) . '"' . ($selection === $channel ? ' aria-current="true"' : '') . '><strong>' . esc_html($label) . '</strong>';
@@ -529,7 +532,10 @@ class WPS_Admin {
         if ($selection !== '') {
             echo '<p><a href="' . esc_url($this->report_url($filters) . '#wps-google-acquisition') . '">برداشتن فیلتر نوع ورودی گوگل</a></p>';
         }
-        echo '<p class="wps-muted">هر کارت گزارش را فیلتر می‌کند. اگر مرورگر فقط دامنهٔ گوگل را بفرستد، بازدید در «نوع نامشخص» می‌آید. عدد ارگانیک فقط بازدیدهایی را نشان می‌دهد که نشانهٔ جست‌وجو داشته‌اند.</p></section>';
+        $explanation = isset($labels['google_likely'])
+            ? '«ارگانیک احتمالی» برآوردی است بر اساس ارجاع از دامنهٔ جست‌وجوی گوگل و نبود برچسب کمپین در دادهٔ قابل بررسی.'
+            : 'اگر مرورگر فقط دامنهٔ گوگل را بفرستد، بازدید در «نوع نامشخص» می‌آید. برآورد ارگانیک احتمالی در تنظیمات قابل فعال‌سازی است.';
+        echo '<p class="wps-muted">هر کارت گزارش را فیلتر می‌کند. ' . esc_html($explanation) . '</p></section>';
     }
     private function export_link($f, $dimension) {
         $url = add_query_arg(array_merge($f, array('action' => 'wps_export', 'dimension' => $dimension)), admin_url('admin-post.php'));
@@ -568,15 +574,31 @@ class WPS_Admin {
     private function chart($f) {
         $rows = WPS_Store::groups($f, 'local_day', 367); $map = array(); $max = 1;
         foreach ($rows as $r) { $map[$r['label']] = $r; $max = max($max, (int) $r['views']); }
-        echo '<section class="wps-panel"><div class="wps-section-title"><h2>روند روزانه</h2>' . $this->export_link($f, 'local_day') . '</div><div class="wps-chart" role="img" aria-label="نمودار روزانه؛ مقادیر دقیق در جدول زیر آمده است">';
+        $step_size = max(1, $max / 4);
+        $unit = pow(10, floor(log10($step_size)));
+        $step = (int) (ceil($step_size / $unit) * $unit);
+        $max = 4 * $step;
+        echo '<section class="wps-panel"><div class="wps-section-title"><h2>روند روزانه</h2>' . $this->export_link($f, 'local_day') . '</div>';
+        echo '<p class="wps-chart-reading" id="wps-chart-reading" aria-hidden="true">برای دیدن مقادیر، یک ستون را انتخاب کنید.</p><div class="wps-chart-frame"><div class="wps-chart" id="wps-daily-chart" role="group" aria-label="نمودار روزانه؛ برای حرکت بین ستون‌ها از کلیدهای جهت استفاده کنید">';
         $d = new DateTimeImmutable($f['from'], wp_timezone()); $end = new DateTimeImmutable($f['to'], wp_timezone()); $days = array();
         while ($d <= $end) {
             $key = $d->format('Y-m-d'); $r = $map[$key] ?? array('views' => 0, 'visitors' => 0); $days[$key] = $r;
-            echo '<div class="wps-chart-day" title="' . esc_attr($key . ' · کل: ' . $r['views'] . ' · یونیک: ' . $r['visitors']) . '"><i style="height:' . esc_attr(100 * $r['views'] / $max) . '%"></i><b style="height:' . esc_attr(100 * $r['visitors'] / $max) . '%"></b></div>';
+            $counts = array('total' => (int) $r['views'], 'unique' => (int) $r['visitors']);
+            echo '<div class="wps-chart-day" data-day="' . esc_attr($key) . '" data-total="' . esc_attr(number_format_i18n($counts['total'])) . '" data-unique="' . esc_attr(number_format_i18n($counts['unique'])) . '">';
+            foreach ($counts as $series => $count) {
+                $label = $series === 'total' ? 'کل' : 'یونیک';
+                $description = $key . '، ستون ' . $label . '، کل ' . $counts['total'] . '، یونیک ' . $counts['unique'];
+                echo '<button type="button" class="wps-chart-bar" data-series="' . esc_attr($series) . '" tabindex="' . ($key === $f['from'] && $series === 'total' ? '0' : '-1') . '" aria-label="' . esc_attr($description) . '"><span style="height:' . esc_attr(100 * $count / $max) . '%"></span></button>';
+            }
+            echo '</div>';
             $d = $d->modify('+1 day');
         }
-        echo '</div><div class="wps-chart-labels"><span data-wps-date="' . esc_attr($f['from']) . '">' . esc_html($f['from']) . '</span><span class="wps-legend"><span><i class="wps-dot"></i>کل</span><span><i class="wps-dot secondary"></i>یونیک</span></span><span data-wps-date="' . esc_attr($f['to']) . '">' . esc_html($f['to']) . '</span></div><details class="wps-daily"><summary>مشاهدهٔ جدول روزانه و مقادیر دقیق</summary><div class="wps-daily-scroll"><table class="wps-table"><thead><tr><th>تاریخ (تقویم انتخابی)</th><th>کل</th><th>یونیک</th></tr></thead><tbody>';
-        foreach ($days as $day => $r) { echo '<tr><td data-wps-date="' . esc_attr($day) . '">' . esc_html($day) . '</td><td>' . esc_html(number_format_i18n($r['views'])) . '</td><td>' . esc_html(number_format_i18n($r['visitors'])) . '</td></tr>'; }
+        echo '</div><div class="wps-chart-axis" aria-hidden="true">';
+        for ($tick = $max; $tick >= 0; $tick -= $step) {
+            echo '<span>' . esc_html(number_format_i18n($tick)) . '</span>';
+        }
+        echo '</div></div><div class="wps-chart-labels"><span data-wps-date="' . esc_attr($f['from']) . '">' . esc_html($f['from']) . '</span><span class="wps-legend"><span><i class="wps-dot"></i>کل</span><span><i class="wps-dot secondary"></i>یونیک</span></span><span data-wps-date="' . esc_attr($f['to']) . '">' . esc_html($f['to']) . '</span></div><details class="wps-daily"><summary>مشاهدهٔ جدول روزانه و مقادیر دقیق</summary><div class="wps-daily-scroll"><table class="wps-table"><thead><tr><th>تاریخ (تقویم انتخابی)</th><th>کل</th><th>یونیک</th></tr></thead><tbody>';
+        foreach (array_reverse($days, true) as $day => $r) { echo '<tr><td data-wps-date="' . esc_attr($day) . '">' . esc_html($day) . '</td><td>' . esc_html(number_format_i18n($r['views'])) . '</td><td>' . esc_html(number_format_i18n($r['visitors'])) . '</td></tr>'; }
         echo '</tbody></table></div></details><p class="wps-muted">' . ($rows ? 'روزهای بدون بازدید با صفر نمایش داده می‌شوند. نمودار بر اساس منطقهٔ زمانی وردپرس است.' : 'در این بازه با فیلترهای فعلی بازدیدی برای نمودار ثبت نشده است.') . '</p></section>';
     }
     private function settings_page() {
@@ -592,6 +614,7 @@ class WPS_Admin {
         }
         echo '</select></label>';
         echo '<h2>ثبت بازدید و نگهداری داده</h2>';
+        echo '<label class="wps-check"><input type="checkbox" name="estimate_google_organic" value="1" ' . checked($s['estimate_google_organic'], 1, false) . '> ارجاع‌های بدون برچسب از دامنهٔ جست‌وجوی گوگل در «ارگانیک احتمالی» نمایش داده شوند</label>';
         foreach (array('enabled' => 'آمارگیری فعال باشد', 'exclude_admin' => 'بازدید مدیران سایت شمرده نشود', 'respect_dnt' => 'رعایت Do Not Track و Global Privacy Control', 'consent' => 'ثبت بازدید فقط پس از رضایت صریح بازدیدکننده', 'delete_data' => 'هنگام حذف کامل افزونه، همهٔ داده‌ها و تنظیمات آن از وردپرس پاک شوند') as $key => $label) {
             echo '<label class="wps-check"><input type="checkbox" name="' . esc_attr($key) . '" value="1" ' . checked($s[$key], 1, false) . '> ' . esc_html($label) . '</label>';
         }

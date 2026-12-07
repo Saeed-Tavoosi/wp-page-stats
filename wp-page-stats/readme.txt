@@ -1,7 +1,7 @@
 === WP Page Stats | آمار صفحات ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.3.7
+Stable tag: 1.3.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,7 +28,7 @@ To publish a new version, update Version, WPS_VERSION and Stable tag, and add an
 * Local IPv4/IPv6 country database bundled; manual monthly update from DB-IP.
 * Known-bot exclusion, administrator exclusion, consent API and DNT/GPC support.
 * No raw IP address or WordPress user ID stored in the event table.
-* Configurable 7–365 day retention (fresh installs: 30; upgrades preserve previous retention) and optional removal on uninstall.
+* Unlimited retention by default, configurable 7–365 day retention (default duration: 180 days), and optional removal on uninstall. Saved retention preferences carry over.
 
 == External service ==
 WordPress periodically requests release metadata from the public GitHub API.
@@ -87,6 +87,14 @@ Consent-required defaults off; configure this and your privacy policy before use
 * Fresh installs default to 30-day retention; version-1 settings remain unchanged.
 
 == Changelog ==
+= 1.3.9 =
+نمایش «ارگانیک احتمالی گوگل» به‌صورت پیش‌فرض فعال است. انتخاب‌های قبلی در تنظیمات حفظ می‌شوند.
+
+= 1.3.8 =
+گزارش گوگل گزینهٔ ارگانیک احتمالی را برای ارجاع‌های بدون برچسب اضافه می‌کند و بازدیدهای قبلی قابل تشخیص را هنگام گزارش محاسبه می‌کند.
+محور عددی و جزئیات ستون‌ها به نمودار اضافه شد و جدول روزانه از جدید به قدیم مرتب شد.
+نگهداری نامحدود پیش‌فرض شد و خطای نمودار ویجت پیشخوان برطرف شد.
+
 = 1.3.7 =
 بازه‌های سریع و انتخابگر تاریخ حتی با فعال بودن شمسی‌ساز از تاریخ میلادی برای فیلتر استفاده می‌کنند.
 نمودار، جدول روزانه و خروجی CSV روز بازدید را از زمان ثبت آن محاسبه می‌کنند تا بازدیدهای قبلی در روز درست نمایش داده شوند.

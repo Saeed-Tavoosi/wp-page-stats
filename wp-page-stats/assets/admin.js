@@ -81,6 +81,41 @@
       }
     });
   }
+  var chart = document.getElementById('wps-daily-chart');
+  if (chart) {
+    var reading = document.getElementById('wps-chart-reading');
+    var calendar = document.getElementById('wps-calendar');
+    var bars = Array.from(chart.querySelectorAll('.wps-chart-bar'));
+    var activeBar;
+    function showChartBar(bar) {
+      activeBar = bar;
+      var day = bar.parentElement.dataset;
+      var date = calendar.value === 'persian' ? window.WPSCalendar.fromGregorian(day.day) : day.day;
+      var total = document.createElement('span');
+      var unique = document.createElement('span');
+      total.textContent = 'کل ' + day.total;
+      unique.textContent = 'یونیک ' + day.unique;
+      (bar.dataset.series === 'total' ? total : unique).classList.add('wps-chart-emphasis');
+      reading.replaceChildren(date, total, unique);
+    }
+    ['pointerover', 'focusin', 'click'].forEach(function (name) {
+      chart.addEventListener(name, function (event) {
+        var bar = event.target.closest('.wps-chart-bar');
+        if (bar) showChartBar(bar);
+      });
+    });
+    chart.addEventListener('keydown', function (event) {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      var index = bars.indexOf(event.target);
+      if (index < 0) return;
+      event.preventDefault();
+      var next = bars[index + (event.key === 'ArrowRight' ? 1 : -1)];
+      if (next) next.focus();
+    });
+    calendar.addEventListener('change', function () {
+      if (activeBar) showChartBar(activeBar);
+    });
+  }
   var input = document.getElementById('wps-page-search');
   if (!input) return;
   var output = document.getElementById('wps-page-results');
