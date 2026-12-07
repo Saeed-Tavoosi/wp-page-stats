@@ -1,7 +1,7 @@
 === WP Page Stats | آمار صفحات ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.3.9
+Stable tag: 1.3.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -87,6 +87,13 @@ Consent-required defaults off; configure this and your privacy policy before use
 * Fresh installs default to 30-day retention; version-1 settings remain unchanged.
 
 == Changelog ==
+= 1.3.11 =
+گزارش گوگل جمع کل، جست‌وجو، تبلیغات و بازدیدهای بدون نشانهٔ کافی را نمایش می‌دهد.
+برآورد ارگانیک برای هر سایت اختیاری است و سهم برآوردی در جزئیات کارت جست‌وجو دیده می‌شود.
+
+= 1.3.10 =
+ارتفاع ستون‌های نمودار روزانه اصلاح شد تا مقادیر کل و یونیک و جزئیات هر ستون نمایش داده شوند.
+
 = 1.3.9 =
 نمایش «ارگانیک احتمالی گوگل» به‌صورت پیش‌فرض فعال است. انتخاب‌های قبلی در تنظیمات حفظ می‌شوند.
 

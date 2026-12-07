@@ -150,7 +150,7 @@ class WPS_Store {
             'utm_source' => self::campaign_label($input['utm_source'] ?? ''),
             'utm_medium' => self::campaign_label($input['utm_medium'] ?? ''),
             'utm_campaign' => self::campaign_label($input['utm_campaign'] ?? ''),
-            'google_channel' => isset(WPS_Acquisition::labels()[$input['google_channel'] ?? '']) ? $input['google_channel'] : '',
+            'google_channel' => isset(WPS_Acquisition::filter_labels()[$input['google_channel'] ?? '']) ? $input['google_channel'] : '',
         );
     }
 
@@ -165,7 +165,16 @@ class WPS_Store {
             }
         }
         if (!empty($f['google_channel'])) {
-            $sql .= $wpdb->prepare(' AND (' . WPS_Acquisition::report_channel_sql() . ') = %s', $f['google_channel']);
+            $channel = '(' . WPS_Acquisition::report_channel_sql() . ')';
+            if ($f['google_channel'] === 'google_all') {
+                $sql .= " AND $channel <> ''";
+            } elseif ($f['google_channel'] === 'google_search') {
+                $channels = WPS_Acquisition::search_channels();
+                $placeholders = implode(', ', array_fill(0, count($channels), '%s'));
+                $sql .= $wpdb->prepare(" AND $channel IN ($placeholders)", $channels);
+            } else {
+                $sql .= $wpdb->prepare(" AND $channel = %s", $f['google_channel']);
+            }
         }
         return $sql;
     }

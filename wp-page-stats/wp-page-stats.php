@@ -3,7 +3,7 @@
  * Plugin Name: آمار صفحات | WP Page Stats
  * Plugin URI: https://github.com/Saeed-Tavoosi/wp-page-stats
  * Description: آمار بازدید کل و یونیک با تفکیک صفحه، کشور، مرورگر، دستگاه و مهمان/عضو؛ همراه ستون‌های نوشته و برگه.
- * Version: 1.3.9
+ * Version: 1.3.11
  * Update URI: https://github.com/Saeed-Tavoosi/wp-page-stats
  * Requires at least: 6.4
  * Author: سعید طاوسی
@@ -12,7 +12,7 @@
  * Text Domain: wp-page-stats
  */
 defined('ABSPATH') || exit;
-define('WPS_VERSION', '1.3.9');
+define('WPS_VERSION', '1.3.11');
 define('WPS_FILE', __FILE__);
 define('WPS_DIR', plugin_dir_path(__FILE__));
 require_once WPS_DIR . 'includes/class-wps-store.php';
@@ -31,7 +31,7 @@ add_action('load-update-core.php', array('WPS_Updates', 'clear_cache_on_manual_c
 function wps_settings() {
     $settings = wp_parse_args(get_option('wps_settings', array()), array(
         'keep_forever' => 1, 'enabled' => 1, 'retention' => 180, 'exclude_admin' => 1,
-        'estimate_google_organic' => 1,
+        'estimate_google_organic' => 0,
         'menu_position' => 'pages',
         'respect_dnt' => 1, 'consent' => 0, 'delete_data' => 0,
         'excluded_paths' => '', 'trusted_proxies' => '', 'goals' => array(),

@@ -108,10 +108,14 @@
     background: #e6f1ec;
 }
 .wps-google-channel span { color: #49665c; font-size: 12px; }
+.wps-google-details { margin-top: 12px; }
+.wps-google-details summary { cursor: pointer; color: var(--muted); }
+.wps-google-details .wps-google-channels { margin-top: 8px; }
 .wps-chart-frame { direction:ltr; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
-.wps-chart-frame .wps-chart { padding:0; gap:1px; }
+.wps-chart-frame .wps-chart { padding:0; gap:min(1px,0.12%); }
+.wps-chart-frame .wps-chart-day { gap:0; }
 .wps-chart-axis { display:flex; flex-direction:column; justify-content:space-between; margin-block:-9px; color:var(--muted); font-size:11px; }
-.wps-chart-bar { appearance:none; border:0; padding:0; background:transparent; flex:1; min-width:0; display:flex; align-items:flex-end; cursor:pointer; }
+.wps-chart-bar { appearance:none; border:0; padding:0; background:transparent; flex:1; min-width:0; height:100%; display:flex; align-items:flex-end; cursor:pointer; }
 .wps-chart-bar span { display:block; width:100%; pointer-events:none; background:#19856e; border-radius:3px 3px 0 0; }
 .wps-chart-bar[data-series="unique"] span { background:#96cdb4; }
 .wps-chart-bar:hover,.wps-chart-bar:focus-visible { background:#147d6822; outline-offset:-2px; }

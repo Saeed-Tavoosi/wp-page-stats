@@ -21,6 +21,21 @@ final class WPS_Acquisition {
         return $labels;
     }
 
+    public static function filter_labels() {
+        return array(
+            'google_all' => 'کل بازدیدهای منتسب به گوگل',
+            'google_search' => 'جست‌وجوی گوگل',
+        ) + self::labels();
+    }
+
+    public static function search_channels() {
+        $channels = array('google_organic');
+        if (wps_settings()['estimate_google_organic']) {
+            $channels[] = 'google_likely';
+        }
+        return $channels;
+    }
+
     public static function channel($source, $medium, $referrer, $search_path, $has_click_tag) {
         $source = strtolower($source);
         $medium = strtolower($medium);
