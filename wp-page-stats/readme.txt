@@ -1,7 +1,7 @@
 === WP Page Stats | آمار صفحات ===
 Requires at least: 6.4
 Requires PHP: 7.4
-Stable tag: 1.3.11
+Stable tag: 1.3.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -87,6 +87,9 @@ Consent-required defaults off; configure this and your privacy policy before use
 * Fresh installs default to 30-day retention; version-1 settings remain unchanged.
 
 == Changelog ==
+= 1.3.12 =
+گزارش گوگل سه کارت اصلی دارد. ارجاع‌های گوگل بدون نشانهٔ کافی در شمارش جست‌وجو دیده می‌شوند و جزئیات تشخیص در CSV قابل بررسی است.
+
 = 1.3.11 =
 گزارش گوگل جمع کل، جست‌وجو، تبلیغات و بازدیدهای بدون نشانهٔ کافی را نمایش می‌دهد.
 برآورد ارگانیک برای هر سایت اختیاری است و سهم برآوردی در جزئیات کارت جست‌وجو دیده می‌شود.

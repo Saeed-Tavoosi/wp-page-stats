@@ -521,19 +521,16 @@ class WPS_Admin {
         $labels = WPS_Acquisition::labels();
         $rows = array_column(WPS_Store::groups($filters, 'google_channel', count($labels)), null, 'label');
         $all = WPS_Store::summary(array_merge($filters, array('google_channel' => 'google_all')));
-        $search = isset($labels['google_likely'])
-            ? WPS_Store::summary(array_merge($filters, array('google_channel' => 'google_search')))
-            : ($rows['google_organic'] ?? array());
+        $search = WPS_Store::summary(array_merge($filters, array('google_channel' => 'google_search')));
         echo '<section id="wps-google-acquisition" class="wps-panel"><div class="wps-section-title"><h3>بازدید صفحات به تفکیک منبع گوگل</h3>' . $this->export_link($filters, 'google_channel') . '</div>';
         echo '<div class="wps-google-channels">';
         $this->google_card($filters, $selection, 'google_all', 'کل بازدیدهای منتسب به گوگل', $all);
-        $this->google_card($filters, $selection, 'google_search', 'جست‌وجوی گوگل', $search);
         $this->google_card($filters, $selection, 'google_ads', $labels['google_ads'], $rows['google_ads'] ?? array());
-        $this->google_card($filters, $selection, 'google_unknown', 'گوگل بدون نشانهٔ کافی', $rows['google_unknown'] ?? array());
+        $this->google_card($filters, $selection, 'google_search', 'جست‌وجوی گوگل', $search);
         echo '</div>';
         if (isset($labels['google_likely'])) {
             $estimated = (int) ($rows['google_likely']['views'] ?? 0);
-            echo '<details class="wps-google-details"' . (in_array($selection, array('google_organic', 'google_likely'), true) ? ' open' : '') . '><summary>' . esc_html(number_format_i18n($estimated)) . ' بازدید از جست‌وجو برآوردی است</summary><div class="wps-google-channels">';
+            echo '<details class="wps-google-details"' . (in_array($selection, WPS_Acquisition::search_channels(), true) ? ' open' : '') . '><summary>جزئیات جست‌وجو · ' . esc_html(number_format_i18n($estimated)) . ' ارگانیک احتمالی</summary><div class="wps-google-channels">';
             foreach (WPS_Acquisition::search_channels() as $channel) {
                 $this->google_card($filters, $selection, $channel, $labels[$channel], $rows[$channel] ?? array());
             }
@@ -542,10 +539,7 @@ class WPS_Admin {
         if ($selection !== '') {
             echo '<p><a href="' . esc_url($this->report_url($filters) . '#wps-google-acquisition') . '">برداشتن فیلتر نوع ورودی گوگل</a></p>';
         }
-        $explanation = isset($labels['google_likely'])
-            ? 'بخش برآوردی جست‌وجو از ارجاع‌های بدون برچسبِ دامنهٔ جست‌وجوی گوگل محاسبه می‌شود.'
-            : 'جست‌وجو و تبلیغات بر اساس نشانه‌های ثبت‌شده‌اند. ارجاعی که فقط دامنهٔ گوگل را دارد، در «گوگل بدون نشانهٔ کافی» می‌آید.';
-        echo '<p class="wps-muted">هر کارت گزارش را فیلتر می‌کند. ' . esc_html($explanation) . '</p></section>';
+        echo '<p class="wps-muted">هر کارت گزارش را فیلتر می‌کند. «جست‌وجوی گوگل» شامل بازدیدهای منتسب به گوگل است که برایشان نشانهٔ کافیِ تبلیغ ثبت نشده. جزئیات تشخیص در CSV موجود است.</p></section>';
     }
     private function google_card($filters, $selection, $channel, $label, $row) {
         $url = $this->report_url(array_merge($filters, array('google_channel' => $channel))) . '#wps-google-acquisition';
@@ -629,7 +623,7 @@ class WPS_Admin {
         }
         echo '</select></label>';
         echo '<h2>ثبت بازدید و نگهداری داده</h2>';
-        echo '<label class="wps-check"><input type="checkbox" name="estimate_google_organic" value="1" ' . checked($s['estimate_google_organic'], 1, false) . '> ارجاع‌های بدون برچسب از دامنهٔ جست‌وجوی گوگل به‌صورت برآوردی در کارت «جست‌وجوی گوگل» حساب شوند</label>';
+        echo '<label class="wps-check"><input type="checkbox" name="estimate_google_organic" value="1" ' . checked($s['estimate_google_organic'], 1, false) . '> ارگانیک احتمالی در جزئیات گزارش جست‌وجوی گوگل و CSV جدا نمایش داده شود</label>';
         foreach (array('enabled' => 'آمارگیری فعال باشد', 'exclude_admin' => 'بازدید مدیران سایت شمرده نشود', 'respect_dnt' => 'رعایت Do Not Track و Global Privacy Control', 'consent' => 'ثبت بازدید فقط پس از رضایت صریح بازدیدکننده', 'delete_data' => 'هنگام حذف کامل افزونه، همهٔ داده‌ها و تنظیمات آن از وردپرس پاک شوند') as $key => $label) {
             echo '<label class="wps-check"><input type="checkbox" name="' . esc_attr($key) . '" value="1" ' . checked($s[$key], 1, false) . '> ' . esc_html($label) . '</label>';
         }

@@ -29,7 +29,7 @@ final class WPS_Acquisition {
     }
 
     public static function search_channels() {
-        $channels = array('google_organic');
+        $channels = array('google_organic', 'google_unknown');
         if (wps_settings()['estimate_google_organic']) {
             $channels[] = 'google_likely';
         }
